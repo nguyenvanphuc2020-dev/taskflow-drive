@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaskFlow Drive Pro — Quản lý Công việc & Đồng bộ Google Drive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200">
+
+  <!-- Sidebar Desktop -->
+  <aside class="hidden md:flex md:flex-col md:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 min-h-screen sticky top-0 h-screen p-4 justify-between">
+    <div>
+      <div class="flex items-center gap-3 px-2 py-3 mb-6">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="check-square" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">TaskFlow Pro</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Cloud Sync • Drive</p>
+        </div>
+      </div>
+
+      <nav class="space-y-1">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Tổng quan
+        </button>
+        <button data-view="kanban" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <i data-lucide="columns-3" class="w-4 h-4"></i> Bảng Kanban
+        </button>
+        <button data-view="tasks" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <i data-lucide="list-todo" class="w-4 h-4"></i> Danh sách việc
+        </button>
+        <button data-view="notes" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <i data-lucide="file-text" class="w-4 h-4"></i> Ghi chú & Link
+        </button>
+        <button data-view="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <i data-lucide="settings" class="w-4 h-4"></i> Đồng bộ & Cài đặt
+        </button>
+      </nav>
+    </div>
+
+    <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2">
+      <div id="sync-status-desktop" class="flex items-center gap-2 text-xs px-2 text-slate-500 dark:text-slate-400">
+        <span class="w-2 h-2 rounded-full bg-amber-400" id="sync-dot-desktop"></span>
+        <span id="sync-text-desktop">Lưu cục bộ</span>
+      </div>
+      <button onclick="openTaskModal()" class="w-full py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium flex items-center justify-center gap-2 shadow-sm transition">
+        <i data-lucide="plus" class="w-4 h-4"></i> Thêm công việc
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 md:hidden">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+        </div>
+        <span class="font-bold text-sm">TaskFlow Pro</span>
+      </div>
+      <h2 id="page-title" class="hidden md:block font-semibold text-lg">Tổng quan</h2>
+
+      <div class="flex items-center gap-2">
+        <button onclick="syncNow()" id="btn-sync-top" title="Đồng bộ Google Drive" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition">
+          <i data-lucide="cloud-upload" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+          <span class="hidden sm:inline">Đồng bộ Drive</span>
+        </button>
+        <button onclick="toggleDarkMode()" title="Chế độ Sáng / Tối" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openTaskModal()" class="md:hidden p-2 rounded-lg bg-blue-600 text-white">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Views Container -->
+    <main class="p-4 md:p-6 max-w-6xl w-full mx-auto space-y-6">
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view-section space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tổng công việc</p>
+            <p id="stat-total" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-amber-600 dark:text-amber-400">Kế hoạch</p>
+            <p id="stat-todo" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-blue-600 dark:text-blue-400">Đang làm</p>
+            <p id="stat-doing" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <p class="text-xs text-emerald-600 dark:text-emerald-400">Hoàn thành</p>
+            <p id="stat-done" class="text-2xl font-bold mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-medium">Tiến độ hoàn thành chung</span>
+            <span id="stat-progress-text" class="text-sm font-bold text-blue-600 dark:text-blue-400">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="stat-progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <h3 class="font-semibold text-sm mb-3 flex items-center gap-2">
+              <i data-lucide="tag" class="w-4 h-4 text-blue-600"></i> Phân bổ theo danh mục
+            </h3>
+            <div id="category-stats" class="space-y-2 text-sm"></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <h3 class="font-semibold text-sm mb-3 flex items-center gap-2">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i> Sắp đến hạn / Nhắc nhở
+            </h3>
+            <div id="upcoming-list" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: KANBAN -->
+      <section id="view-kanban" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Lọc danh mục:</span>
+          <select id="kanban-cat-filter" onchange="renderAll()" class="text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5">
+            <option value="all">Tất cả danh mục</option>
+            <option value="Giảng dạy">Giảng dạy</option>
+            <option value="Quản lý khoa">Quản lý khoa</option>
+            <option value="Nghiên cứu">Nghiên cứu</option>
+            <option value="Cá nhân">Cá nhân</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="kanban-col bg-slate-100/80 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-[280px]" data-status="todo" ondragover="allowDrop(event)" ondrop="dropTask(event, 'todo')">
+            <div class="flex items-center justify-between mb-3 px-1">
+              <h3 class="font-semibold text-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Kế hoạch
+              </h3>
+              <span id="count-todo" class="text-xs bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full font-medium">0</span>
+            </div>
+            <div id="col-todo" class="space-y-2.5"></div>
+          </div>
+
+          <div class="kanban-col bg-slate-100/80 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-[280px]" data-status="doing" ondragover="allowDrop(event)" ondrop="dropTask(event, 'doing')">
+            <div class="flex items-center justify-between mb-3 px-1">
+              <h3 class="font-semibold text-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Đang làm
+              </h3>
+              <span id="count-doing" class="text-xs bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full font-medium">0</span>
+            </div>
+            <div id="col-doing" class="space-y-2.5"></div>
+          </div>
+
+          <div class="kanban-col bg-slate-100/80 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 min-h-[280px]" data-status="done" ondragover="allowDrop(event)" ondrop="dropTask(event, 'done')">
+            <div class="flex items-center justify-between mb-3 px-1">
+              <h3 class="font-semibold text-sm flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Hoàn thành
+              </h3>
+              <span id="count-done" class="text-xs bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full font-medium">0</span>
+            </div>
+            <div id="col-done" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: TASKS LIST -->
+      <section id="view-tasks" class="view-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-3">
+          <input id="search-input" oninput="renderAll()" type="text" placeholder="Tìm kiếm công việc..." class="flex-1 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <select id="filter-status" onchange="renderAll()" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+            <option value="all">Mọi trạng thái</option>
+            <option value="todo">Kế hoạch</option>
+            <option value="doing">Đang làm</option>
+            <option value="done">Hoàn thành</option>
+          </select>
+          <select id="filter-category" onchange="renderAll()" class="text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+            <option value="all">Mọi danh mục</option>
+            <option value="Giảng dạy">Giảng dạy</option>
+            <option value="Quản lý khoa">Quản lý khoa</option>
+            <option value="Nghiên cứu">Nghiên cứu</option>
+            <option value="Cá nhân">Cá nhân</option>
+          </select>
+        </div>
+
+        <div id="tasks-list-container" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VIEW: NOTES -->
+      <section id="view-notes" class="view-section hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="font-semibold text-sm">Thêm ghi chú nhanh / Link Google Drive</h3>
+          <input id="note-title" type="text" placeholder="Tiêu đề ghi chú..." class="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <textarea id="note-content" rows="2" placeholder="Nội dung chi tiết hoặc ghi chú cuộc họp..." class="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
+          <input id="note-link" type="url" placeholder="Liên kết tài liệu Google Drive (không bắt buộc)..." class="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+          <button onclick="addNote()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition">Lưu ghi chú</button>
+        </div>
+        <div id="notes-container" class="grid md:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- VIEW: SETTINGS -->
+      <section id="view-settings" class="view-section hidden space-y-4">
+        <!-- Google Drive Sync Config -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-base flex items-center gap-2">
+                <i data-lucide="hard-drive" class="w-5 h-5 text-blue-600"></i> Kết nối Google Drive OAuth 2.0
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tự động lưu & khôi phục tệp <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">taskflow_backup.json</code> trực tiếp trên Google Drive của bạn.</p>
+            </div>
+            <span id="gdrive-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">Chưa kết nối</span>
+          </div>
+
+          <div class="space-y-2">
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Google OAuth Client ID</label>
+            <input id="gdrive-client-id" type="text" placeholder="Ví dụ: 123456789-abcdef.apps.googleusercontent.com" class="w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="saveClientId()" class="px-4 py-2 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white text-xs font-medium rounded-xl">Lưu Client ID</button>
+              <button onclick="connectGoogleDrive()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-xl flex items-center gap-1.5">
+                <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Đăng nhập Google Drive
+              </button>
+              <button onclick="loadFromDrive()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium rounded-xl">Tải dữ liệu từ Drive</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Push Notification Settings -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="font-semibold text-base flex items-center gap-2">
+            <i data-lucide="bell" class="w-5 h-5 text-amber-500"></i> Nhắc nhở thông báo đẩy (Web Notification)
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống kiểm tra ngầm mỗi 15 giây khi mở ứng dụng để nhắc các công việc có đặt ngày giờ.</p>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="requestNotifPermission()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-medium rounded-xl">Bật quyền thông báo</button>
+            <button onclick="sendTestNotification()" class="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium rounded-xl">Gửi thử thông báo</button>
+          </div>
+          <p id="notif-status-text" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+
+        <!-- Manual Backup -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="font-semibold text-base flex items-center gap-2">
+            <i data-lucide="database" class="w-5 h-5 text-emerald-600"></i> Sao lưu & Khôi phục thủ công (JSON)
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportBackupJSON()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-xl">Xuất file taskflow_backup.json</button>
+            <label class="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium rounded-xl cursor-pointer">
+              Nhập file JSON
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-around py-2 px-1">
+    <button data-view="dashboard" class="nav-btn-mob flex flex-col items-center gap-0.5 text-[11px] font-medium text-blue-600">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Tổng quan
+    </button>
+    <button data-view="kanban" class="nav-btn-mob flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="columns-3" class="w-5 h-5"></i> Kanban
+    </button>
+    <button data-view="tasks" class="nav-btn-mob flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="list-todo" class="w-5 h-5"></i> Việc
+    </button>
+    <button data-view="notes" class="nav-btn-mob flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="file-text" class="w-5 h-5"></i> Ghi chú
+    </button>
+    <button data-view="settings" class="nav-btn-mob flex flex-col items-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+      <i data-lucide="settings" class="w-5 h-5"></i> Cài đặt
+    </button>
+  </nav>
+
+  <!-- Modal Add/Edit Task -->
+  <div id="task-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="font-semibold text-base">Thêm công việc mới</h3>
+        <button onclick="closeTaskModal()" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <input type="hidden" id="task-id" />
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Tiêu đề *</label>
+          <input id="task-title" type="text" placeholder="Ví dụ: Soạn đề kiểm tra C#..." class="mt-1 w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Danh mục</label>
+            <select id="task-category" class="mt-1 w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+              <option value="Giảng dạy">Giảng dạy</option>
+              <option value="Quản lý khoa">Quản lý khoa</option>
+              <option value="Nghiên cứu">Nghiên cứu</option>
+              <option value="Cá nhân">Cá nhân</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Trạng thái</label>
+            <select id="task-status" class="mt-1 w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2">
+              <option value="todo">Kế hoạch</option>
+              <option value="doing">Đang làm</option>
+              <option value="done">Hoàn thành</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Ngày giờ nhắc nhở</label>
+          <input id="task-reminder" type="datetime-local" class="mt-1 w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2" />
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Ghi chú thêm</label>
+          <textarea id="task-desc" rows="2" placeholder="Chi tiết công việc..." class="mt-1 w-full text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeTaskModal()" class="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700">Hủy</button>
+        <button onclick="saveTask()" class="px-4 py-2 text-sm font-medium rounded-xl bg-blue-600 hover:bg-blue-700 text-white">Lưu công việc</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script src="js/gdrive.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

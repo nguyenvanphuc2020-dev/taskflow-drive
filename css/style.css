@@ -1,0 +1,5 @@
+
+body { -webkit-tap-highlight-color: transparent; }
+.kanban-card { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: grab; }
+.kanban-card:active { cursor: grabbing; }
+.drag-over { border-color: #2563eb !important; background-color: rgba(37, 99, 235, 0.08) !important; }
